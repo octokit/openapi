@@ -49681,7 +49681,7 @@
                                 },
                                 {
                                   "title": "require_lockfile",
-                                  "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                                  "description": "Require workflows to use a lockfile.",
                                   "type": "object",
                                   "required": [
                                     "type"
@@ -50844,7 +50844,7 @@
                         },
                         {
                           "title": "require_lockfile",
-                          "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                          "description": "Require workflows to use a lockfile.",
                           "type": "object",
                           "required": [
                             "type"
@@ -52197,7 +52197,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -53768,7 +53768,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -54932,7 +54932,7 @@
                         },
                         {
                           "title": "require_lockfile",
-                          "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                          "description": "Require workflows to use a lockfile.",
                           "type": "object",
                           "required": [
                             "type"
@@ -56268,7 +56268,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -108628,6 +108628,29 @@
                               "end_column": {
                                 "type": "number",
                                 "description": "The one-based column at which the secret ends within the end line of the raw job log."
+                              },
+                              "commit_sha": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "The head commit SHA captured for the workflow run, or null when unavailable."
+                              },
+                              "workflow_run_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true,
+                                "description": "The ID of the workflow run containing the log, or null when unavailable."
+                              },
+                              "job_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "The ID of the job containing the log."
+                              },
+                              "html_url": {
+                                "type": "string",
+                                "format": "uri",
+                                "nullable": true,
+                                "description": "The GitHub URL for the job log, including the step and line fragment when available, or null when the workflow run ID is unavailable.",
+                                "example": "https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12"
                               }
                             },
                             "required": [
@@ -109853,7 +109876,7 @@
                             "description": "List of validation errors for this pattern.",
                             "items": {
                               "title": "Secret Scanning Custom Pattern Validation Error",
-                              "description": "A validation error for a custom pattern in a batch operation.",
+                              "description": "A validation error for a custom pattern in a bulk operation.",
                               "type": "object",
                               "properties": {
                                 "code": {
@@ -125277,6 +125300,66 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "application/scim+json": {
+                "schema": {
+                  "title": "Scim Error",
+                  "description": "Scim Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "documentation_url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "detail": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "scimType": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "schemas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "Requires authentication",
             "content": {
@@ -125899,6 +125982,66 @@
                       ],
                       "created_at": "2024-01-15T10:30:00Z",
                       "actor": "monalisa"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "application/scim+json": {
+                "schema": {
+                  "title": "Scim Error",
+                  "description": "Scim Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "documentation_url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "detail": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "scimType": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "schemas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   }
                 }
@@ -189124,7 +189267,7 @@
                                 },
                                 {
                                   "title": "require_lockfile",
-                                  "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                                  "description": "Require workflows to use a lockfile.",
                                   "type": "object",
                                   "required": [
                                     "type"
@@ -189721,7 +189864,7 @@
                         },
                         {
                           "title": "require_lockfile",
-                          "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                          "description": "Require workflows to use a lockfile.",
                           "type": "object",
                           "required": [
                             "type"
@@ -191074,7 +191217,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -192645,7 +192788,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -193243,7 +193386,7 @@
                         },
                         {
                           "title": "require_lockfile",
-                          "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                          "description": "Require workflows to use a lockfile.",
                           "type": "object",
                           "required": [
                             "type"
@@ -194579,7 +194722,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -352228,6 +352371,29 @@
                               "end_column": {
                                 "type": "number",
                                 "description": "The one-based column at which the secret ends within the end line of the raw job log."
+                              },
+                              "commit_sha": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "The head commit SHA captured for the workflow run, or null when unavailable."
+                              },
+                              "workflow_run_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true,
+                                "description": "The ID of the workflow run containing the log, or null when unavailable."
+                              },
+                              "job_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "The ID of the job containing the log."
+                              },
+                              "html_url": {
+                                "type": "string",
+                                "format": "uri",
+                                "nullable": true,
+                                "description": "The GitHub URL for the job log, including the step and line fragment when available, or null when the workflow run ID is unavailable.",
+                                "example": "https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12"
                               }
                             },
                             "required": [
@@ -353453,7 +353619,7 @@
                             "description": "List of validation errors for this pattern.",
                             "items": {
                               "title": "Secret Scanning Custom Pattern Validation Error",
-                              "description": "A validation error for a custom pattern in a batch operation.",
+                              "description": "A validation error for a custom pattern in a bulk operation.",
                               "type": "object",
                               "properties": {
                                 "code": {
@@ -383804,7 +383970,7 @@
                                 },
                                 {
                                   "title": "require_lockfile",
-                                  "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                                  "description": "Require workflows to use a lockfile.",
                                   "type": "object",
                                   "required": [
                                     "type"
@@ -384212,7 +384378,7 @@
                         },
                         {
                           "title": "require_lockfile",
-                          "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                          "description": "Require workflows to use a lockfile.",
                           "type": "object",
                           "required": [
                             "type"
@@ -385565,7 +385731,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -387145,7 +387311,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -387554,7 +387720,7 @@
                         },
                         {
                           "title": "require_lockfile",
-                          "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                          "description": "Require workflows to use a lockfile.",
                           "type": "object",
                           "required": [
                             "type"
@@ -388890,7 +389056,7 @@
                           },
                           {
                             "title": "require_lockfile",
-                            "description": "> [!NOTE]\n> `require_lockfile` is in beta and subject to change.\n\nRequire workflows to use a lockfile.",
+                            "description": "Require workflows to use a lockfile.",
                             "type": "object",
                             "required": [
                               "type"
@@ -676659,7 +676825,8 @@
                                         "enum": [
                                           "SKILL",
                                           "MCP",
-                                          "CUSTOM_INSTRUCTIONS"
+                                          "CUSTOM_INSTRUCTIONS",
+                                          "CUSTOM_AGENT"
                                         ]
                                       },
                                       "name": {
@@ -676668,6 +676835,24 @@
                                       },
                                       "path": {
                                         "description": "The validated repository-relative source path, if available. Commit OIDs are not exposed.",
+                                        "type": "string"
+                                      },
+                                      "contributor_id": {
+                                        "description": "The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.",
+                                        "type": "string"
+                                      },
+                                      "scope": {
+                                        "description": "Where the custom agent comes from, if known.",
+                                        "type": "string",
+                                        "enum": [
+                                          "REPOSITORY",
+                                          "ORGANIZATION",
+                                          "ENTERPRISE",
+                                          "PLUGIN"
+                                        ]
+                                      },
+                                      "plugin_name": {
+                                        "description": "The display name of the plugin that supplied the custom agent, if known.",
                                         "type": "string"
                                       }
                                     },
@@ -676690,6 +676875,13 @@
                                       "kind": "CUSTOM_INSTRUCTIONS",
                                       "name": "custom instructions",
                                       "path": ".github/copilot-instructions.md"
+                                    },
+                                    {
+                                      "kind": "CUSTOM_AGENT",
+                                      "name": "style-reviewer",
+                                      "contributor_id": "agent-42",
+                                      "scope": "PLUGIN",
+                                      "plugin_name": "style-checks"
                                     }
                                   ]
                                 },
@@ -709303,7 +709495,8 @@
                               "enum": [
                                 "SKILL",
                                 "MCP",
-                                "CUSTOM_INSTRUCTIONS"
+                                "CUSTOM_INSTRUCTIONS",
+                                "CUSTOM_AGENT"
                               ]
                             },
                             "name": {
@@ -709312,6 +709505,24 @@
                             },
                             "path": {
                               "description": "The validated repository-relative source path, if available. Commit OIDs are not exposed.",
+                              "type": "string"
+                            },
+                            "contributor_id": {
+                              "description": "The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.",
+                              "type": "string"
+                            },
+                            "scope": {
+                              "description": "Where the custom agent comes from, if known.",
+                              "type": "string",
+                              "enum": [
+                                "REPOSITORY",
+                                "ORGANIZATION",
+                                "ENTERPRISE",
+                                "PLUGIN"
+                              ]
+                            },
+                            "plugin_name": {
+                              "description": "The display name of the plugin that supplied the custom agent, if known.",
                               "type": "string"
                             }
                           },
@@ -709334,6 +709545,13 @@
                             "kind": "CUSTOM_INSTRUCTIONS",
                             "name": "custom instructions",
                             "path": ".github/copilot-instructions.md"
+                          },
+                          {
+                            "kind": "CUSTOM_AGENT",
+                            "name": "style-reviewer",
+                            "contributor_id": "agent-42",
+                            "scope": "PLUGIN",
+                            "plugin_name": "style-checks"
                           }
                         ]
                       },
@@ -709904,7 +710122,8 @@
                             "enum": [
                               "SKILL",
                               "MCP",
-                              "CUSTOM_INSTRUCTIONS"
+                              "CUSTOM_INSTRUCTIONS",
+                              "CUSTOM_AGENT"
                             ]
                           },
                           "name": {
@@ -709913,6 +710132,24 @@
                           },
                           "path": {
                             "description": "The validated repository-relative source path, if available. Commit OIDs are not exposed.",
+                            "type": "string"
+                          },
+                          "contributor_id": {
+                            "description": "The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.",
+                            "type": "string"
+                          },
+                          "scope": {
+                            "description": "Where the custom agent comes from, if known.",
+                            "type": "string",
+                            "enum": [
+                              "REPOSITORY",
+                              "ORGANIZATION",
+                              "ENTERPRISE",
+                              "PLUGIN"
+                            ]
+                          },
+                          "plugin_name": {
+                            "description": "The display name of the plugin that supplied the custom agent, if known.",
                             "type": "string"
                           }
                         },
@@ -709935,6 +710172,13 @@
                           "kind": "CUSTOM_INSTRUCTIONS",
                           "name": "custom instructions",
                           "path": ".github/copilot-instructions.md"
+                        },
+                        {
+                          "kind": "CUSTOM_AGENT",
+                          "name": "style-reviewer",
+                          "contributor_id": "agent-42",
+                          "scope": "PLUGIN",
+                          "plugin_name": "style-checks"
                         }
                       ]
                     },
@@ -710547,7 +710791,8 @@
                             "enum": [
                               "SKILL",
                               "MCP",
-                              "CUSTOM_INSTRUCTIONS"
+                              "CUSTOM_INSTRUCTIONS",
+                              "CUSTOM_AGENT"
                             ]
                           },
                           "name": {
@@ -710556,6 +710801,24 @@
                           },
                           "path": {
                             "description": "The validated repository-relative source path, if available. Commit OIDs are not exposed.",
+                            "type": "string"
+                          },
+                          "contributor_id": {
+                            "description": "The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.",
+                            "type": "string"
+                          },
+                          "scope": {
+                            "description": "Where the custom agent comes from, if known.",
+                            "type": "string",
+                            "enum": [
+                              "REPOSITORY",
+                              "ORGANIZATION",
+                              "ENTERPRISE",
+                              "PLUGIN"
+                            ]
+                          },
+                          "plugin_name": {
+                            "description": "The display name of the plugin that supplied the custom agent, if known.",
                             "type": "string"
                           }
                         },
@@ -710578,6 +710841,13 @@
                           "kind": "CUSTOM_INSTRUCTIONS",
                           "name": "custom instructions",
                           "path": ".github/copilot-instructions.md"
+                        },
+                        {
+                          "kind": "CUSTOM_AGENT",
+                          "name": "style-reviewer",
+                          "contributor_id": "agent-42",
+                          "scope": "PLUGIN",
+                          "plugin_name": "style-checks"
                         }
                       ]
                     },
@@ -724531,7 +724801,8 @@
                               "enum": [
                                 "SKILL",
                                 "MCP",
-                                "CUSTOM_INSTRUCTIONS"
+                                "CUSTOM_INSTRUCTIONS",
+                                "CUSTOM_AGENT"
                               ]
                             },
                             "name": {
@@ -724540,6 +724811,24 @@
                             },
                             "path": {
                               "description": "The validated repository-relative source path, if available. Commit OIDs are not exposed.",
+                              "type": "string"
+                            },
+                            "contributor_id": {
+                              "description": "The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.",
+                              "type": "string"
+                            },
+                            "scope": {
+                              "description": "Where the custom agent comes from, if known.",
+                              "type": "string",
+                              "enum": [
+                                "REPOSITORY",
+                                "ORGANIZATION",
+                                "ENTERPRISE",
+                                "PLUGIN"
+                              ]
+                            },
+                            "plugin_name": {
+                              "description": "The display name of the plugin that supplied the custom agent, if known.",
                               "type": "string"
                             }
                           },
@@ -724562,6 +724851,13 @@
                             "kind": "CUSTOM_INSTRUCTIONS",
                             "name": "custom instructions",
                             "path": ".github/copilot-instructions.md"
+                          },
+                          {
+                            "kind": "CUSTOM_AGENT",
+                            "name": "style-reviewer",
+                            "contributor_id": "agent-42",
+                            "scope": "PLUGIN",
+                            "plugin_name": "style-checks"
                           }
                         ]
                       },
@@ -725218,7 +725514,8 @@
                             "enum": [
                               "SKILL",
                               "MCP",
-                              "CUSTOM_INSTRUCTIONS"
+                              "CUSTOM_INSTRUCTIONS",
+                              "CUSTOM_AGENT"
                             ]
                           },
                           "name": {
@@ -725227,6 +725524,24 @@
                           },
                           "path": {
                             "description": "The validated repository-relative source path, if available. Commit OIDs are not exposed.",
+                            "type": "string"
+                          },
+                          "contributor_id": {
+                            "description": "The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.",
+                            "type": "string"
+                          },
+                          "scope": {
+                            "description": "Where the custom agent comes from, if known.",
+                            "type": "string",
+                            "enum": [
+                              "REPOSITORY",
+                              "ORGANIZATION",
+                              "ENTERPRISE",
+                              "PLUGIN"
+                            ]
+                          },
+                          "plugin_name": {
+                            "description": "The display name of the plugin that supplied the custom agent, if known.",
                             "type": "string"
                           }
                         },
@@ -725249,6 +725564,13 @@
                           "kind": "CUSTOM_INSTRUCTIONS",
                           "name": "custom instructions",
                           "path": ".github/copilot-instructions.md"
+                        },
+                        {
+                          "kind": "CUSTOM_AGENT",
+                          "name": "style-reviewer",
+                          "contributor_id": "agent-42",
+                          "scope": "PLUGIN",
+                          "plugin_name": "style-checks"
                         }
                       ]
                     },
@@ -725947,7 +726269,8 @@
                             "enum": [
                               "SKILL",
                               "MCP",
-                              "CUSTOM_INSTRUCTIONS"
+                              "CUSTOM_INSTRUCTIONS",
+                              "CUSTOM_AGENT"
                             ]
                           },
                           "name": {
@@ -725956,6 +726279,24 @@
                           },
                           "path": {
                             "description": "The validated repository-relative source path, if available. Commit OIDs are not exposed.",
+                            "type": "string"
+                          },
+                          "contributor_id": {
+                            "description": "The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.",
+                            "type": "string"
+                          },
+                          "scope": {
+                            "description": "Where the custom agent comes from, if known.",
+                            "type": "string",
+                            "enum": [
+                              "REPOSITORY",
+                              "ORGANIZATION",
+                              "ENTERPRISE",
+                              "PLUGIN"
+                            ]
+                          },
+                          "plugin_name": {
+                            "description": "The display name of the plugin that supplied the custom agent, if known.",
                             "type": "string"
                           }
                         },
@@ -725978,6 +726319,13 @@
                           "kind": "CUSTOM_INSTRUCTIONS",
                           "name": "custom instructions",
                           "path": ".github/copilot-instructions.md"
+                        },
+                        {
+                          "kind": "CUSTOM_AGENT",
+                          "name": "style-reviewer",
+                          "contributor_id": "agent-42",
+                          "scope": "PLUGIN",
+                          "plugin_name": "style-checks"
                         }
                       ]
                     },
@@ -745588,7 +745936,8 @@
                               "enum": [
                                 "SKILL",
                                 "MCP",
-                                "CUSTOM_INSTRUCTIONS"
+                                "CUSTOM_INSTRUCTIONS",
+                                "CUSTOM_AGENT"
                               ]
                             },
                             "name": {
@@ -745597,6 +745946,24 @@
                             },
                             "path": {
                               "description": "The validated repository-relative source path, if available. Commit OIDs are not exposed.",
+                              "type": "string"
+                            },
+                            "contributor_id": {
+                              "description": "The opaque identifier for a contributing custom agent. Agents with the same display name can have different identifiers.",
+                              "type": "string"
+                            },
+                            "scope": {
+                              "description": "Where the custom agent comes from, if known.",
+                              "type": "string",
+                              "enum": [
+                                "REPOSITORY",
+                                "ORGANIZATION",
+                                "ENTERPRISE",
+                                "PLUGIN"
+                              ]
+                            },
+                            "plugin_name": {
+                              "description": "The display name of the plugin that supplied the custom agent, if known.",
                               "type": "string"
                             }
                           },
@@ -745619,6 +745986,13 @@
                             "kind": "CUSTOM_INSTRUCTIONS",
                             "name": "custom instructions",
                             "path": ".github/copilot-instructions.md"
+                          },
+                          {
+                            "kind": "CUSTOM_AGENT",
+                            "name": "style-reviewer",
+                            "contributor_id": "agent-42",
+                            "scope": "PLUGIN",
+                            "plugin_name": "style-checks"
                           }
                         ]
                       },
@@ -767758,6 +768132,29 @@
                               "end_column": {
                                 "type": "number",
                                 "description": "The one-based column at which the secret ends within the end line of the raw job log."
+                              },
+                              "commit_sha": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "The head commit SHA captured for the workflow run, or null when unavailable."
+                              },
+                              "workflow_run_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true,
+                                "description": "The ID of the workflow run containing the log, or null when unavailable."
+                              },
+                              "job_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "The ID of the job containing the log."
+                              },
+                              "html_url": {
+                                "type": "string",
+                                "format": "uri",
+                                "nullable": true,
+                                "description": "The GitHub URL for the job log, including the step and line fragment when available, or null when the workflow run ID is unavailable.",
+                                "example": "https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12"
                               }
                             },
                             "required": [
@@ -769130,6 +769527,29 @@
                             "end_column": {
                               "type": "number",
                               "description": "The one-based column at which the secret ends within the end line of the raw job log."
+                            },
+                            "commit_sha": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The head commit SHA captured for the workflow run, or null when unavailable."
+                            },
+                            "workflow_run_id": {
+                              "type": "integer",
+                              "format": "int64",
+                              "nullable": true,
+                              "description": "The ID of the workflow run containing the log, or null when unavailable."
+                            },
+                            "job_id": {
+                              "type": "integer",
+                              "format": "int64",
+                              "description": "The ID of the job containing the log."
+                            },
+                            "html_url": {
+                              "type": "string",
+                              "format": "uri",
+                              "nullable": true,
+                              "description": "The GitHub URL for the job log, including the step and line fragment when available, or null when the workflow run ID is unavailable.",
+                              "example": "https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12"
                             }
                           },
                           "required": [
@@ -770515,6 +770935,29 @@
                             "end_column": {
                               "type": "number",
                               "description": "The one-based column at which the secret ends within the end line of the raw job log."
+                            },
+                            "commit_sha": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The head commit SHA captured for the workflow run, or null when unavailable."
+                            },
+                            "workflow_run_id": {
+                              "type": "integer",
+                              "format": "int64",
+                              "nullable": true,
+                              "description": "The ID of the workflow run containing the log, or null when unavailable."
+                            },
+                            "job_id": {
+                              "type": "integer",
+                              "format": "int64",
+                              "description": "The ID of the job containing the log."
+                            },
+                            "html_url": {
+                              "type": "string",
+                              "format": "uri",
+                              "nullable": true,
+                              "description": "The GitHub URL for the job log, including the step and line fragment when available, or null when the workflow run ID is unavailable.",
+                              "example": "https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12"
                             }
                           },
                           "required": [
@@ -771389,6 +771832,29 @@
                               "end_column": {
                                 "type": "number",
                                 "description": "The one-based column at which the secret ends within the end line of the raw job log."
+                              },
+                              "commit_sha": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "The head commit SHA captured for the workflow run, or null when unavailable."
+                              },
+                              "workflow_run_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true,
+                                "description": "The ID of the workflow run containing the log, or null when unavailable."
+                              },
+                              "job_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "The ID of the job containing the log."
+                              },
+                              "html_url": {
+                                "type": "string",
+                                "format": "uri",
+                                "nullable": true,
+                                "description": "The GitHub URL for the job log, including the step and line fragment when available, or null when the workflow run ID is unavailable.",
+                                "example": "https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12"
                               }
                             },
                             "required": [
@@ -772255,7 +772721,7 @@
                             "description": "List of validation errors for this pattern.",
                             "items": {
                               "title": "Secret Scanning Custom Pattern Validation Error",
-                              "description": "A validation error for a custom pattern in a batch operation.",
+                              "description": "A validation error for a custom pattern in a bulk operation.",
                               "type": "object",
                               "properties": {
                                 "code": {
@@ -799164,7 +799630,7 @@
                   },
                   "custom_properties": {
                     "type": "object",
-                    "description": "The custom properties for the new repository. The keys are the custom property names, and the values are the corresponding custom property values.\nDuring rollout, this parameter is available only for organization-owned repositories when template repository custom properties support has been enabled for the destination organization. Otherwise, providing this parameter returns HTTP 422.",
+                    "description": "The custom properties for the new repository. The keys are the custom property names, and the values are the corresponding custom property values.\nThis parameter is only supported for organization-owned repositories. Providing it when the owner is a user returns HTTP 422.",
                     "additionalProperties": true
                   }
                 },
@@ -1716808,6 +1717274,29 @@
                               "end_column": {
                                 "type": "number",
                                 "description": "The one-based column at which the secret ends within the end line of the raw job log."
+                              },
+                              "commit_sha": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "The head commit SHA captured for the workflow run, or null when unavailable."
+                              },
+                              "workflow_run_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true,
+                                "description": "The ID of the workflow run containing the log, or null when unavailable."
+                              },
+                              "job_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "The ID of the job containing the log."
+                              },
+                              "html_url": {
+                                "type": "string",
+                                "format": "uri",
+                                "nullable": true,
+                                "description": "The GitHub URL for the job log, including the step and line fragment when available, or null when the workflow run ID is unavailable.",
+                                "example": "https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12"
                               }
                             },
                             "required": [
