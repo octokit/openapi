@@ -28062,7 +28062,7 @@
     "/credentials/revoke": {
       "post": {
         "summary": "Revoke a list of credentials",
-        "description": "Submit a list of credentials to be revoked. This endpoint is intended to revoke credentials the caller does not own and may have found exposed on GitHub.com or elsewhere. It can also be used for credentials associated with an old user account that you no longer have access to. Credential owners will be notified of the revocation.\n\nThis endpoint currently accepts the following credential types:\n- Personal access tokens (classic) (`ghp_`)\n- Fine-grained personal access tokens (`github_pat_`)\n- OAuth app access tokens (`gho_`)\n- User-to-server tokens from GitHub Apps (`ghu_`)\n- Refresh tokens from GitHub Apps (`ghr_`)\n\n\nRevoked credentials may impact users on GitHub Free, Pro, & Team and GitHub Enterprise Cloud, and GitHub Enterprise Cloud with Enterprise Managed Users.\nGitHub cannot reactivate any credentials that have been revoked; new credentials will need to be generated.\n\nTo prevent abuse, this API is limited to only 60 unauthenticated requests per hour and a max of 1000 tokens per API request.\n\n> [!NOTE]\n> Any authenticated requests will return a 403.",
+        "description": "Submit a list of credentials to be revoked. This endpoint is intended to revoke credentials the caller does not own and may have found exposed on GitHub.com or elsewhere. It can also be used for credentials associated with an old user account that you no longer have access to. Credential owners are notified of revocations, except for agent tokens and stateless user-to-server tokens.\n\nThis endpoint currently accepts the following credential types:\n- Personal access tokens (classic) (`ghp_`)\n- Fine-grained personal access tokens (`github_pat_`)\n- OAuth app access tokens (`gho_`)\n- User-to-server tokens from GitHub Apps (`ghu_`)\n- Refresh tokens from GitHub Apps (`ghr_`)\n- Agent tokens (`gha_`), when agent-token revocation is enabled\n\nRevoking an agent token does not revoke its parent credential or other agent tokens issued from that parent. No owner notification is sent for agent-token revocations.\n\nA `202 Accepted` response means the request was accepted for processing. It does not confirm that every submitted credential was recognized or revoked.\n\nRevoked credentials may impact users on GitHub Free, Pro, & Team and GitHub Enterprise Cloud, and GitHub Enterprise Cloud with Enterprise Managed Users.\nGitHub cannot reactivate any credentials that have been revoked; new credentials will need to be generated.\n\nTo prevent abuse, this API is limited to only 60 unauthenticated requests per hour and a max of 1000 tokens per API request.\n\n> [!NOTE]\n> Any authenticated requests will return a 403.",
         "tags": [
           "credentials"
         ],
@@ -60952,8 +60952,14 @@
               }
             }
           },
+          "400": {
+            "description": "The state, sort field, sort direction, or pagination cursor is invalid."
+          },
           "404": {
             "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "description": "A filter is invalid or the requested combination of parameters is not supported."
           },
           "503": {
             "$ref": "#/components/responses/service_unavailable"
@@ -61641,7 +61647,7 @@
       },
       "patch": {
         "summary": "Update organization pattern configurations",
-        "description": "Updates the secret scanning pattern configurations for an organization.\n\nPersonal access tokens (classic) need the `write:org` scope to use this endpoint.",
+        "description": "Updates the secret scanning pattern configurations for an organization.\n\nAt least one of `provider_pattern_settings` or `custom_pattern_settings` must be a non-empty array.\n\nOmit `pattern_config_version` when creating a configuration. When updating an existing configuration, provide its current `pattern_config_version`.\n\nPersonal access tokens (classic) need the `write:org` scope to use this endpoint.",
         "tags": [
           "secret-scanning"
         ],
@@ -61673,7 +61679,7 @@
                   },
                   "provider_pattern_settings": {
                     "type": "array",
-                    "description": "Pattern settings for provider patterns.",
+                    "description": "Settings for provider patterns. `token_type` and `push_protection_setting` are required for each pattern.",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -61695,7 +61701,7 @@
                   },
                   "custom_pattern_settings": {
                     "type": "array",
-                    "description": "Pattern settings for custom patterns.",
+                    "description": "Settings for custom patterns. `token_type`, `push_protection_setting`, and a non-empty `custom_pattern_version` are required for each pattern.",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -82051,6 +82057,503 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/dependabot/updates": {
+      "post": {
+        "summary": "Trigger a Dependabot version update",
+        "description": "Starts a Dependabot version update for one `dependabot.yml` entry, identified by its package ecosystem, a directory it covers, and its target branch. The job checks every directory of the entry.\n\nIf the entry's latest version update job is unfinished or started in the last minute, that job is returned instead of starting a new one.\n\nEntries that belong to a multi-ecosystem group can't be updated on their own. Use \"[Trigger Dependabot version updates for a multi-ecosystem group](https://docs.github.com/rest/dependabot/updates#trigger-dependabot-version-updates-for-a-multi-ecosystem-group)\" instead.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.",
+        "tags": [
+          "dependabot"
+        ],
+        "operationId": "dependabot/trigger-version-update",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/dependabot/updates#trigger-a-dependabot-version-update"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "package_ecosystem": {
+                    "type": "string",
+                    "description": "The entry's `package-ecosystem` in `dependabot.yml`, for example `npm` or `github-actions`.",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "directory": {
+                    "type": "string",
+                    "description": "A directory the entry covers, through its `directory` or `directories`. Use `/` for the repository root.",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "target_branch": {
+                    "type": "string",
+                    "description": "The entry's `target-branch`. Defaults to the repository's default branch.",
+                    "minLength": 1,
+                    "maxLength": 255
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "package_ecosystem",
+                  "directory"
+                ]
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "package_ecosystem": "npm",
+                    "directory": "/"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A job that has finished was returned instead of starting a new one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dependabot-update-job"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "job_id": 9001,
+                      "update_config_id": 42,
+                      "status": "completed",
+                      "finished_at": "2026-10-30T16:02:11Z",
+                      "trigger": "api",
+                      "package_ecosystem": "npm",
+                      "directories": [
+                        "/"
+                      ],
+                      "target_branch": "main",
+                      "multi_ecosystem_group": null,
+                      "pull_requests": [],
+                      "errors": [],
+                      "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A new job was started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dependabot-update-job"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "job_id": 9001,
+                      "update_config_id": 42,
+                      "status": "queued",
+                      "finished_at": null,
+                      "trigger": "api",
+                      "package_ecosystem": "npm",
+                      "directories": [
+                        "/"
+                      ],
+                      "target_branch": "main",
+                      "multi_ecosystem_group": null,
+                      "pull_requests": [],
+                      "errors": [],
+                      "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "A job that's still queued or running was returned instead of starting a new one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dependabot-update-job"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "job_id": 9001,
+                      "update_config_id": 42,
+                      "status": "queued",
+                      "finished_at": null,
+                      "trigger": "api",
+                      "package_ecosystem": "npm",
+                      "directories": [
+                        "/"
+                      ],
+                      "target_branch": "main",
+                      "multi_ecosystem_group": null,
+                      "pull_requests": [],
+                      "errors": [],
+                      "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed_simple"
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/basic-error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/service_unavailable"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "previews": [],
+          "category": "dependabot",
+          "subcategory": "updates"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/dependabot/updates/multi-ecosystem-groups/{group_name}": {
+      "post": {
+        "summary": "Trigger Dependabot version updates for a multi-ecosystem group",
+        "description": "Starts Dependabot version updates for every member of a multi-ecosystem group in `dependabot.yml`, together, so the group's combined pull request is created or updated.\n\nIf the group's latest jobs are unfinished or started in the last minute, those jobs are returned instead of starting new ones.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.",
+        "tags": [
+          "dependabot"
+        ],
+        "operationId": "dependabot/trigger-multi-ecosystem-group-update",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/dependabot/updates#trigger-dependabot-version-updates-for-a-multi-ecosystem-group"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/dependabot-multi-ecosystem-group-name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jobs that have all finished were returned instead of starting new ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dependabot-multi-ecosystem-group-update"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "multi_ecosystem_group": "frontend",
+                      "jobs": [
+                        {
+                          "job_id": 9002,
+                          "update_config_id": 43,
+                          "status": "completed",
+                          "finished_at": "2026-10-30T16:02:11Z",
+                          "trigger": "api",
+                          "package_ecosystem": "npm",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9002"
+                        },
+                        {
+                          "job_id": 9003,
+                          "update_config_id": 44,
+                          "status": "completed",
+                          "finished_at": "2026-10-30T16:02:11Z",
+                          "trigger": "api",
+                          "package_ecosystem": "docker",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9003"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A new job was started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dependabot-multi-ecosystem-group-update"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "multi_ecosystem_group": "frontend",
+                      "jobs": [
+                        {
+                          "job_id": 9002,
+                          "update_config_id": 43,
+                          "status": "queued",
+                          "finished_at": null,
+                          "trigger": "api",
+                          "package_ecosystem": "npm",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9002"
+                        },
+                        {
+                          "job_id": 9003,
+                          "update_config_id": 44,
+                          "status": "queued",
+                          "finished_at": null,
+                          "trigger": "api",
+                          "package_ecosystem": "docker",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9003"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Jobs that aren't all finished were returned instead of starting new ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dependabot-multi-ecosystem-group-update"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "multi_ecosystem_group": "frontend",
+                      "jobs": [
+                        {
+                          "job_id": 9002,
+                          "update_config_id": 43,
+                          "status": "queued",
+                          "finished_at": null,
+                          "trigger": "api",
+                          "package_ecosystem": "npm",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9002"
+                        },
+                        {
+                          "job_id": 9003,
+                          "update_config_id": 44,
+                          "status": "queued",
+                          "finished_at": null,
+                          "trigger": "api",
+                          "package_ecosystem": "docker",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9003"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed_simple"
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/basic-error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/service_unavailable"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "previews": [],
+          "category": "dependabot",
+          "subcategory": "updates"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/dependabot/updates/{update_job_id}": {
+      "get": {
+        "summary": "Get a Dependabot version update job",
+        "description": "Gets the status of a Dependabot version update job, the pull requests it published, and what it ran against.\n\nRequires write access to the repository, the same as the job's page on GitHub.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.",
+        "tags": [
+          "dependabot"
+        ],
+        "operationId": "dependabot/get-update-job",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/dependabot/updates#get-a-dependabot-version-update-job"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/dependabot-update-job-id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dependabot-update-job"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "job_id": 9001,
+                      "update_config_id": 42,
+                      "status": "completed",
+                      "finished_at": "2026-10-30T16:02:11Z",
+                      "trigger": "api",
+                      "package_ecosystem": "npm",
+                      "directories": [
+                        "/"
+                      ],
+                      "target_branch": "main",
+                      "multi_ecosystem_group": null,
+                      "pull_requests": [
+                        412
+                      ],
+                      "errors": [],
+                      "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "503": {
+            "$ref": "#/components/responses/service_unavailable"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "previews": [],
+          "category": "dependabot",
+          "subcategory": "updates"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/dependency-graph/compare/{basehead}": {
       "get": {
         "summary": "Get a diff of the dependencies between commits",
@@ -84685,7 +85188,7 @@
       },
       "post": {
         "summary": "Create a fork",
-        "description": "Create a fork for the authenticated user.\n\n> [!NOTE]\n> Forking a Repository happens asynchronously. You may have to wait a short period of time before you can access the git objects. If this takes longer than 5 minutes, be sure to contact [GitHub Support](https://support.github.com/contact?tags=dotcom-rest-api).\n\n> [!NOTE]\n> Although this endpoint works with GitHub Apps, the GitHub App must be installed on the destination account with access to all repositories and on the source account with access to the source repository.",
+        "description": "Create a fork for the authenticated user.\n\n> [!NOTE]\n> Forking a Repository happens asynchronously. You may have to wait a short period of time before you can access the git objects. If this takes longer than 5 minutes, be sure to contact [GitHub Support](https://support.github.com/contact?tags=dotcom-rest-api).\n\n> [!NOTE]\n> Although this endpoint works with GitHub Apps, a GitHub App can only fork a repository into another account if the source repository is public. The GitHub App must be installed on the destination account with access to all repositories. With an organization installation access token, the fork is created in the organization where the GitHub App is installed, and the `organization` parameter is ignored. Enterprise installations with access to all organizations must specify an `organization` to choose a covered destination.",
         "tags": [
           "repos"
         ],
@@ -102262,7 +102765,7 @@
     "/repos/{owner}/{repo}/secret-scanning/alerts": {
       "get": {
         "summary": "List secret scanning alerts for a repository",
-        "description": "Lists secret scanning alerts for an eligible repository, from newest to oldest.\n\nThe authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.",
+        "description": "Lists secret scanning alerts for an eligible repository, from newest to oldest.\n\nThe authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.",
         "tags": [
           "secret-scanning"
         ],
@@ -102358,8 +102861,14 @@
               }
             }
           },
+          "400": {
+            "description": "The state, sort field, sort direction, or pagination cursor is invalid."
+          },
           "404": {
-            "description": "Repository is public or secret scanning is disabled for the repository"
+            "description": "Secret scanning is disabled for the repository, or the repository was not found."
+          },
+          "422": {
+            "description": "A filter is invalid or the requested combination of parameters is not supported."
           },
           "503": {
             "$ref": "#/components/responses/service_unavailable"
@@ -102376,7 +102885,7 @@
     "/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}": {
       "get": {
         "summary": "Get a secret scanning alert",
-        "description": "Gets a single secret scanning alert detected in an eligible repository.\n\nThe authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.",
+        "description": "Gets a single secret scanning alert detected in an eligible repository.\n\nThe authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.",
         "tags": [
           "secret-scanning"
         ],
@@ -102418,8 +102927,11 @@
           "304": {
             "$ref": "#/components/responses/not_modified"
           },
+          "400": {
+            "description": "The alert number is invalid."
+          },
           "404": {
-            "description": "Repository is public, or secret scanning is disabled for the repository, or the resource is not found"
+            "description": "Secret scanning is disabled for the repository, or the resource was not found."
           },
           "503": {
             "$ref": "#/components/responses/service_unavailable"
@@ -102434,7 +102946,7 @@
       },
       "patch": {
         "summary": "Update a secret scanning alert",
-        "description": "Updates the status of a secret scanning alert in an eligible repository.\n\nYou can also use this endpoint to assign or unassign an alert to a user who has write access to the repository.\n\nThe authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.\n\n> [!NOTE]\n> If [delegated alert dismissal](https://docs.github.com/code-security/how-tos/manage-security-alerts/manage-secret-scanning-alerts/enable-delegated-dismissal) is enabled, resolving or reopening an alert also requires write access to the \"Secret scanning alert dismissal requests\" permission. Granting the permission to the app alone is not sufficient if the token's permissions exclude it.",
+        "description": "Updates the status of a secret scanning alert in an eligible repository.\n\nYou can also use this endpoint to assign or unassign an alert to a user who has write access to the repository.\n\nThe response omits `metadata`. To retrieve available metadata, use [Get a secret scanning alert](https://docs.github.com/rest/secret-scanning/secret-scanning#get-a-secret-scanning-alert).\n\nThe authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view and resolve secret scanning alerts.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.\n\n> [!NOTE]\n> If [delegated alert dismissal](https://docs.github.com/code-security/how-tos/manage-security-alerts/manage-secret-scanning-alerts/enable-delegated-dismissal) is enabled, resolving or reopening an alert also requires write access to the \"Secret scanning alert dismissal requests\" permission. Granting the permission to the app alone is not sufficient if the token's permissions exclude it.",
         "operationId": "secret-scanning/update-alert",
         "tags": [
           "secret-scanning"
@@ -102526,7 +103038,7 @@
         },
         "responses": {
           "200": {
-            "description": "Response",
+            "description": "The updated alert. This response omits `metadata`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -102541,16 +103053,16 @@
             }
           },
           "400": {
-            "description": "Bad request, resolution comment is invalid or the resolution was not changed."
+            "description": "The alert number is invalid, the resolution comment exceeds 280 characters, or another argument is invalid."
           },
           "403": {
             "description": "Delegated alert dismissal is enabled and the authenticated user is not a valid reviewer."
           },
           "404": {
-            "description": "Repository is public, or secret scanning is disabled for the repository, or the resource is not found"
+            "description": "Secret scanning is disabled for the repository, or the resource was not found."
           },
           "422": {
-            "description": "State does not match the resolution or resolution comment, assignee does not have write access to the repository, or the requested validity change could not be applied to this alert"
+            "description": "The state and resolution are inconsistent, a resolution comment was provided without a new resolution, the assignee is invalid, or the requested validity change cannot be applied."
           },
           "503": {
             "$ref": "#/components/responses/service_unavailable"
@@ -102567,7 +103079,7 @@
     "/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations": {
       "get": {
         "summary": "List locations for a secret scanning alert",
-        "description": "Lists all locations for a given secret scanning alert for an eligible repository.\n\nThe authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.",
+        "description": "Lists all locations for a given secret scanning alert for an eligible repository.\n\nThe authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.",
         "tags": [
           "secret-scanning"
         ],
@@ -102618,8 +103130,11 @@
               }
             }
           },
+          "400": {
+            "description": "The alert number is invalid."
+          },
           "404": {
-            "description": "Repository is public, or secret scanning is disabled for the repository, or the resource is not found"
+            "description": "Secret scanning is disabled for the repository, or the resource was not found."
           },
           "503": {
             "$ref": "#/components/responses/service_unavailable"
@@ -154828,7 +155343,7 @@
           "html_url": {
             "type": "string",
             "format": "uri",
-            "example": "http://choosealicense.com/licenses/mit/"
+            "example": "https://choosealicense.com/licenses/mit/"
           },
           "description": {
             "type": "string",
@@ -168583,15 +169098,18 @@
           "resolved"
         ]
       },
-      "secret-scanning-alert-resolution": {
+      "secret-scanning-alert-resolution-response": {
         "type": "string",
-        "description": "**Required when the `state` is `resolved`.** The reason for resolving the alert.",
+        "description": "The reason the alert was resolved, or `null` if the alert is open.\nOnly GitHub can set `pattern_edited`, `pattern_deleted`, or `hidden_by_config`.",
         "nullable": true,
         "enum": [
           "false_positive",
           "wont_fix",
           "revoked",
-          "used_in_tests"
+          "used_in_tests",
+          "pattern_edited",
+          "pattern_deleted",
+          "hidden_by_config"
         ]
       },
       "secret-scanning-location-commit": {
@@ -168814,7 +169332,7 @@
           "discussion_comment_url": {
             "type": "string",
             "format": "uri",
-            "description": "The API URL to get the discussion comment where the secret was detected.",
+            "description": "The browser URL for the discussion comment where the secret was detected.",
             "example": "https://github.com/community/community/discussions/39082#discussioncomment-4158232"
           }
         },
@@ -169059,7 +169577,7 @@
             "$ref": "#/components/schemas/secret-scanning-alert-state"
           },
           "resolution": {
-            "$ref": "#/components/schemas/secret-scanning-alert-resolution"
+            "$ref": "#/components/schemas/secret-scanning-alert-resolution-response"
           },
           "resolved_at": {
             "type": "string",
@@ -169692,7 +170210,7 @@
           },
           "alert_total_percentage": {
             "type": "integer",
-            "description": "The percentage of all alerts that this pattern represents, rounded to the nearest integer."
+            "description": "The percentage of all alerts that this pattern represents, rounded down to an integer."
           },
           "false_positives": {
             "type": "integer",
@@ -169700,16 +170218,17 @@
           },
           "false_positive_rate": {
             "type": "integer",
-            "description": "The percentage of alerts from this pattern that are false positives, rounded to the nearest integer."
+            "description": "The percentage of alerts from this pattern that are false positives, rounded down to an integer."
           },
           "bypass_rate": {
             "type": "integer",
-            "description": "The percentage of blocks for this pattern that were bypassed, rounded to the nearest integer."
+            "description": "The percentage of blocks for this pattern that were bypassed, rounded down to an integer."
           },
           "default_setting": {
             "type": "string",
-            "description": "The default push protection setting for this pattern.",
+            "description": "The default push protection setting for this pattern. Always `not-set` for custom patterns.",
             "enum": [
+              "not-set",
               "disabled",
               "enabled"
             ]
@@ -178881,6 +179400,158 @@
           "updated_at"
         ]
       },
+      "dependabot-update-job": {
+        "title": "Dependabot update job",
+        "description": "A Dependabot version update job.",
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "integer",
+            "description": "The ID of the job.",
+            "example": 9001
+          },
+          "update_config_id": {
+            "type": "integer",
+            "description": "The ID of the `dependabot.yml` entry the job ran.",
+            "example": 42
+          },
+          "status": {
+            "type": "string",
+            "description": "The status of the job.",
+            "enum": [
+              "queued",
+              "in_progress",
+              "completed",
+              "completed_with_errors",
+              "failed",
+              "cancelled"
+            ],
+            "example": "completed"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.",
+            "example": "2026-10-30T16:02:11Z"
+          },
+          "trigger": {
+            "type": "string",
+            "description": "What started the job.",
+            "enum": [
+              "api",
+              "schedule",
+              "button",
+              "config_change",
+              "unknown"
+            ],
+            "example": "api"
+          },
+          "package_ecosystem": {
+            "type": "string",
+            "nullable": true,
+            "description": "The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.",
+            "example": "npm"
+          },
+          "directories": {
+            "type": "array",
+            "description": "The directories the job checked.",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "/"
+            ]
+          },
+          "target_branch": {
+            "type": "string",
+            "description": "The branch the job checked.",
+            "example": "main"
+          },
+          "multi_ecosystem_group": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of the multi-ecosystem group, if the job ran as part of a group run.",
+            "example": null
+          },
+          "pull_requests": {
+            "type": "array",
+            "description": "Numbers of the pull requests the job published.",
+            "items": {
+              "type": "integer"
+            },
+            "example": [
+              412
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "description": "Errors the job reported.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "The type of error.",
+                  "example": "dependency_file_not_found"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "A description of the error.",
+                  "example": "No package.json in /"
+                }
+              },
+              "required": [
+                "type",
+                "message"
+              ]
+            }
+          },
+          "html_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The URL of the job's page on GitHub.",
+            "example": "https://github.com/octo-org/octo-repo/network/updates/9001"
+          }
+        },
+        "required": [
+          "job_id",
+          "update_config_id",
+          "status",
+          "finished_at",
+          "trigger",
+          "package_ecosystem",
+          "directories",
+          "target_branch",
+          "multi_ecosystem_group",
+          "pull_requests",
+          "errors",
+          "html_url"
+        ]
+      },
+      "dependabot-multi-ecosystem-group-update": {
+        "title": "Dependabot multi-ecosystem group update",
+        "description": "The Dependabot version update jobs for a multi-ecosystem group, one per member.",
+        "type": "object",
+        "properties": {
+          "multi_ecosystem_group": {
+            "type": "string",
+            "description": "The name of the multi-ecosystem group.",
+            "example": "frontend"
+          },
+          "jobs": {
+            "type": "array",
+            "description": "One job per member of the group.",
+            "items": {
+              "$ref": "#/components/schemas/dependabot-update-job"
+            }
+          }
+        },
+        "required": [
+          "multi_ecosystem_group",
+          "jobs"
+        ]
+      },
       "dependency-graph-diff": {
         "title": "Dependency Graph Diff",
         "description": "A diff of the dependencies between two commits.",
@@ -186758,7 +187429,7 @@
             "$ref": "#/components/schemas/secret-scanning-alert-state"
           },
           "resolution": {
-            "$ref": "#/components/schemas/secret-scanning-alert-resolution"
+            "$ref": "#/components/schemas/secret-scanning-alert-resolution-response"
           },
           "resolved_at": {
             "type": "string",
@@ -186927,7 +187598,7 @@
             "$ref": "#/components/schemas/secret-scanning-alert-state"
           },
           "resolution": {
-            "$ref": "#/components/schemas/secret-scanning-alert-resolution"
+            "$ref": "#/components/schemas/secret-scanning-alert-resolution-response"
           },
           "resolved_at": {
             "type": "string",
@@ -187049,6 +187720,17 @@
             "$ref": "#/components/schemas/secret-scanning-alert-metadata"
           }
         }
+      },
+      "secret-scanning-alert-resolution": {
+        "type": "string",
+        "description": "**Required when the `state` is `resolved`.** The reason for resolving the alert.",
+        "nullable": true,
+        "enum": [
+          "false_positive",
+          "wont_fix",
+          "revoked",
+          "used_in_tests"
+        ]
       },
       "secret-scanning-alert-resolution-comment": {
         "description": "An optional comment when closing or reopening an alert. Cannot be updated or deleted.",
@@ -341967,16 +342649,16 @@
       "code-of-conduct-simple-items": {
         "value": [
           {
-            "key": "citizen_code_of_conduct",
-            "name": "Citizen Code of Conduct",
-            "url": "https://api.github.com/codes_of_conduct/citizen_code_of_conduct",
-            "html_url": "http://citizencodeofconduct.org/"
+            "key": "django",
+            "name": "Django",
+            "url": "https://api.github.com/codes_of_conduct/django",
+            "html_url": null
           },
           {
             "key": "contributor_covenant",
             "name": "Contributor Covenant",
             "url": "https://api.github.com/codes_of_conduct/contributor_covenant",
-            "html_url": "https://www.contributor-covenant.org/version/2/0/code_of_conduct/"
+            "html_url": null
           }
         ]
       },
@@ -341985,8 +342667,8 @@
           "key": "contributor_covenant",
           "name": "Contributor Covenant",
           "url": "https://api.github.com/codes_of_conduct/contributor_covenant",
-          "body": "# Contributor Covenant Code of Conduct\n\n## Our Pledge\n\nIn the interest of fostering an open and welcoming environment, we as contributors and maintainers pledge to making participation in our project and our community a harassment-free experience for everyone, regardless of age, body size, disability, ethnicity, gender identity and expression, level of experience, nationality, personal appearance, race, religion, or sexual identity and orientation.\n\n## Our Standards\n\nExamples of behavior that contributes to creating a positive environment include:\n\n* Using welcoming and inclusive language\n* Being respectful of differing viewpoints and experiences\n* Gracefully accepting constructive criticism\n* Focusing on what is best for the community\n* Showing empathy towards other community members\n\nExamples of unacceptable behavior by participants include:\n\n* The use of sexualized language or imagery and unwelcome sexual attention or advances\n* Trolling, insulting/derogatory comments, and personal or political attacks\n* Public or private harassment\n* Publishing others' private information, such as a physical or electronic address, without explicit permission\n* Other conduct which could reasonably be considered inappropriate in a professional setting\n\n## Our Responsibilities\n\nProject maintainers are responsible for clarifying the standards of acceptable behavior and are expected to take appropriate and fair corrective action in response\n                  to any instances of unacceptable behavior.\n\nProject maintainers have the right and responsibility to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned to this Code of Conduct, or to ban temporarily or permanently any contributor for other behaviors that they deem inappropriate, threatening, offensive, or harmful.\n\n## Scope\n\nThis Code of Conduct applies both within project spaces and in public spaces when an individual is representing the project or its community. Examples of representing a project or community include using an official project e-mail address,\n                  posting via an official social media account, or acting as an appointed representative at an online or offline event. Representation of a project may be further defined and clarified by project maintainers.\n\n## Enforcement\n\nInstances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team at [EMAIL]. The project team will review and investigate all complaints, and will respond in a way that it deems appropriate to the circumstances. The project team is obligated to maintain confidentiality with regard to the reporter of an incident. Further details of specific enforcement policies may be posted separately.\n\nProject maintainers who do not follow or enforce the Code of Conduct in good faith may face temporary or permanent repercussions as determined by other members of the project's leadership.\n\n## Attribution\n\nThis Code of Conduct is adapted from the [Contributor Covenant](http://contributor-covenant.org), version 1.4, available at [http://contributor-covenant.org/version/1/4](http://contributor-covenant.org/version/1/4/).\n",
-          "html_url": "http://contributor-covenant.org/version/1/4/"
+          "body": "# Contributor Covenant Code of Conduct\n\n## Our Pledge\n\nWe as members, contributors, and leaders pledge to make participation in our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.\n\nWe pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.\n\n## Our Standards\n\nExamples of behavior that contributes to a positive environment for our community include:\n\n* Demonstrating empathy and kindness toward other people\n* Being respectful of differing opinions, viewpoints, and experiences\n* Giving and gracefully accepting constructive feedback\n* Accepting responsibility and apologizing to those affected by our mistakes, and learning from the experience\n* Focusing on what is best not just for us as individuals, but for the overall community\n\nExamples of unacceptable behavior include:\n\n* The use of sexualized language or imagery, and sexual attention or advances of any kind\n* Trolling, insulting or derogatory comments, and personal or political attacks\n* Public or private harassment\n* Publishing others' private information, such as a physical or email address, without their explicit permission\n* Other conduct which could reasonably be considered inappropriate in a professional setting\n\n## Enforcement Responsibilities\n\nCommunity leaders are responsible for clarifying and enforcing our standards of acceptable behavior and will take appropriate and fair corrective action in response to any behavior that they deem inappropriate, threatening, offensive, or harmful.\n\nCommunity leaders have the right and responsibility to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned to this Code of Conduct, and will communicate reasons for moderation decisions when appropriate.\n\n## Scope\n\nThis Code of Conduct applies within all community spaces, and also applies when an individual is officially representing the community in public spaces. Examples of representing our community include using an official e-mail address, posting via an official social media account, or acting as an appointed representative at an online or offline event.\n\n## Enforcement\n\nInstances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at [INSERT CONTACT METHOD]. All complaints will be reviewed and investigated promptly and fairly.\n\nAll community leaders are obligated to respect the privacy and security of the reporter of any incident.\n\n## Enforcement Guidelines\n\nCommunity leaders will follow these Community Impact Guidelines in determining the consequences for any action they deem in violation of this Code of Conduct:\n\n### 1. Correction\n\n**Community Impact**: Use of inappropriate language or other behavior deemed unprofessional or unwelcome in the community.\n\n**Consequence**: A private, written warning from community leaders, providing clarity around the nature of the violation and an explanation of why the behavior was inappropriate. A public apology may be requested.\n\n### 2. Warning\n\n**Community Impact**: A violation through a single incident or series of actions.\n\n**Consequence**: A warning with consequences for continued behavior. No interaction with the people involved, including unsolicited interaction with those enforcing the Code of Conduct, for a specified period of time. This includes avoiding interactions in community spaces as well as external channels like social media. Violating these terms may lead to a temporary or permanent ban.\n\n### 3. Temporary Ban\n\n**Community Impact**: A serious violation of community standards, including sustained inappropriate behavior.\n\n**Consequence**: A temporary ban from any sort of interaction or public communication with the community for a specified period of time. No public or private interaction with the people involved, including unsolicited interaction with those enforcing the Code of Conduct, is allowed during this period. Violating these terms may lead to a permanent ban.\n\n### 4. Permanent Ban\n\n**Community Impact**: Demonstrating a pattern of violation of community standards, including sustained inappropriate behavior,  harassment of an individual, or aggression toward or disparagement of classes of individuals.\n\n**Consequence**: A permanent ban from any sort of public interaction within the community.\n\n## Attribution\n\nThis Code of Conduct is adapted from the [Contributor Covenant][homepage], version 2.0, available at [https://www.contributor-covenant.org/version/2/0/code_of_conduct.html][v2.0].\n\nCommunity Impact Guidelines were inspired by [Mozilla's code of conduct enforcement ladder][Mozilla CoC].\n\nFor answers to common questions about this code of conduct, see the FAQ at [https://www.contributor-covenant.org/faq][FAQ]. Translations are available at [https://www.contributor-covenant.org/translations][translations].\n\n[homepage]: https://www.contributor-covenant.org\n[v2.0]: https://www.contributor-covenant.org/version/2/0/code_of_conduct.html\n[Mozilla CoC]: https://github.com/mozilla/diversity\n[FAQ]: https://www.contributor-covenant.org/faq\n[translations]: https://www.contributor-covenant.org/translations\n",
+          "html_url": null
         }
       },
       "emojis-get": {
@@ -345752,7 +346434,7 @@
           "spdx_id": "MIT",
           "url": "https://api.github.com/licenses/mit",
           "node_id": "MDc6TGljZW5zZW1pdA==",
-          "html_url": "http://choosealicense.com/licenses/mit/",
+          "html_url": "https://choosealicense.com/licenses/mit/",
           "description": "A permissive license that is short and to the point. It lets people do anything with your code with proper attribution and without warranty.",
           "implementation": "Create a text file (typically named LICENSE or LICENSE.txt) in the root of your source code and copy the text of the license into the file. Replace [year] with the current year and [fullname] with the name (or names) of the copyright holders.",
           "permissions": [
@@ -353498,9 +354180,9 @@
           {
             "number": 2,
             "created_at": "2020-11-06T18:48:51Z",
-            "url": "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2",
-            "html_url": "https://github.com/owner/private-repo/security/secret-scanning/2",
-            "locations_url": "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2/locations",
+            "url": "https://api.github.com/repos/octocat/Hello-World/secret-scanning/alerts/2",
+            "html_url": "https://github.com/octocat/Hello-World/security/secret-scanning/2",
+            "locations_url": "https://api.github.com/repos/octocat/Hello-World/secret-scanning/alerts/2/locations",
             "state": "resolved",
             "resolution": "false_positive",
             "resolved_at": "2020-11-07T02:47:13Z",
@@ -353638,7 +354320,7 @@
             },
             "push_protection_bypass_request_reviewer_comment": "Example response",
             "push_protection_bypass_request_comment": "Example comment",
-            "push_protection_bypass_request_html_url": "https://github.com/owner/repo/secret_scanning_exemptions/1",
+            "push_protection_bypass_request_html_url": "https://github.com/octocat/Hello-World/secret_scanning/exemptions/1",
             "resolution_comment": "Example comment",
             "validity": "active",
             "publicly_leaked": false,
@@ -353651,9 +354333,9 @@
               "start_column": 1,
               "end_column": 64,
               "blob_sha": "af5626b4a114abcb82d63db7c8082c3c4756e51b",
-              "blob_url": "https://api.github.com/repos/octocat/hello-world/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b",
+              "blob_url": "https://api.github.com/repos/octocat/Hello-World/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b",
               "commit_sha": "f14d7debf9775f957cf4f1e8176da0786431f72b",
-              "commit_url": "https://api.github.com/repos/octocat/hello-world/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b"
+              "commit_url": "https://api.github.com/repos/octocat/Hello-World/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b"
             },
             "has_more_locations": true,
             "assigned_to": {
@@ -353897,22 +354579,21 @@
               "false_positive_rate": 13,
               "bypass_rate": 13,
               "default_setting": "enabled",
-              "setting": "enabled",
-              "enterprise_setting": "enabled"
+              "setting": "enabled"
             }
           ],
           "custom_pattern_overrides": [
             {
               "token_type": "cp_2",
               "custom_pattern_version": "0ujsswThIGTUYm2K8FjOOfXtY1K",
-              "slug": "custom-api-key",
+              "slug": "custom_api_key",
               "display_name": "Custom API Key",
               "alert_total": 15,
               "alert_total_percentage": 36,
               "false_positives": 3,
               "false_positive_rate": 20,
               "bypass_rate": 20,
-              "default_setting": "disabled",
+              "default_setting": "not-set",
               "setting": "enabled"
             }
           ]
@@ -368316,9 +368997,9 @@
           {
             "number": 2,
             "created_at": "2020-11-06T18:48:51Z",
-            "url": "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2",
-            "html_url": "https://github.com/owner/private-repo/security/secret-scanning/2",
-            "locations_url": "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2/locations",
+            "url": "https://api.github.com/repos/octocat/Hello-World/secret-scanning/alerts/2",
+            "html_url": "https://github.com/octocat/Hello-World/security/secret-scanning/2",
+            "locations_url": "https://api.github.com/repos/octocat/Hello-World/secret-scanning/alerts/2/locations",
             "state": "resolved",
             "resolution": "false_positive",
             "resolved_at": "2020-11-07T02:47:13Z",
@@ -368389,7 +369070,7 @@
             },
             "push_protection_bypass_request_reviewer_comment": "Example response",
             "push_protection_bypass_request_comment": "Example comment",
-            "push_protection_bypass_request_html_url": "https://github.com/owner/repo/secret_scanning_exemptions/1",
+            "push_protection_bypass_request_html_url": "https://github.com/octocat/Hello-World/secret_scanning/exemptions/1",
             "resolution_comment": "Example comment",
             "validity": "inactive",
             "publicly_leaked": false,
@@ -368402,9 +369083,9 @@
               "start_column": 1,
               "end_column": 64,
               "blob_sha": "af5626b4a114abcb82d63db7c8082c3c4756e51b",
-              "blob_url": "https://api.github.com/repos/octocat/hello-world/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b",
+              "blob_url": "https://api.github.com/repos/octocat/Hello-World/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b",
               "commit_sha": "f14d7debf9775f957cf4f1e8176da0786431f72b",
-              "commit_url": "https://api.github.com/repos/octocat/hello-world/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b"
+              "commit_url": "https://api.github.com/repos/octocat/Hello-World/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b"
             },
             "has_more_locations": true,
             "assigned_to": {
@@ -368471,7 +369152,7 @@
           "html_url": "https://github.com/owner/private-repo/security/secret-scanning/42",
           "locations_url": "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/42/locations",
           "state": "resolved",
-          "resolution": "used_in_tests",
+          "resolution": "false_positive",
           "resolved_at": "2020-11-16T22:42:07Z",
           "resolved_by": {
             "login": "monalisa",
@@ -368507,12 +369188,6 @@
           "validity": "unknown",
           "publicly_leaked": false,
           "multi_repo": false,
-          "metadata": [
-            {
-              "key": "owner_email",
-              "value": "owner@example.com"
-            }
-          ],
           "assigned_to": {
             "login": "octocat",
             "id": 1,
@@ -368546,9 +369221,9 @@
               "start_column": 1,
               "end_column": 64,
               "blob_sha": "af5626b4a114abcb82d63db7c8082c3c4756e51b",
-              "blob_url": "https://api.github.com/repos/octocat/hello-world/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b",
+              "blob_url": "https://api.github.com/repos/octocat/Hello-World/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b",
               "commit_sha": "f14d7debf9775f957cf4f1e8176da0786431f72b",
-              "commit_url": "https://api.github.com/repos/octocat/hello-world/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b"
+              "commit_url": "https://api.github.com/repos/octocat/Hello-World/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b"
             }
           },
           {
@@ -368586,19 +369261,19 @@
           {
             "type": "discussion_title",
             "details": {
-              "discussion_title_url": "https://github.com/community/community/discussions/39082"
+              "discussion_title_url": "https://github.com/octocat/Hello-World/discussions/39082"
             }
           },
           {
             "type": "discussion_body",
             "details": {
-              "discussion_body_url": "https://github.com/community/community/discussions/39082#discussion-4566270"
+              "discussion_body_url": "https://github.com/octocat/Hello-World/discussions/39082#discussion-4566270"
             }
           },
           {
             "type": "discussion_comment",
             "details": {
-              "discussion_comment_url": "https://github.com/community/community/discussions/39082#discussioncomment-4158232"
+              "discussion_comment_url": "https://github.com/octocat/Hello-World/discussions/39082#discussioncomment-4158232"
             }
           },
           {
@@ -377004,7 +377679,7 @@
       "secret-scanning-alert-resolution": {
         "name": "resolution",
         "in": "query",
-        "description": "A comma-separated list of resolutions. Only secret scanning alerts with one of these resolutions are listed. Valid resolutions are `false_positive`, `wont_fix`, `revoked`, `pattern_edited`, `pattern_deleted` or `used_in_tests`.",
+        "description": "A comma-separated list of resolutions. Only secret scanning alerts with one of these resolutions are listed. Valid resolutions are `false_positive`, `wont_fix`, `revoked`, `used_in_tests`, `pattern_edited`, `pattern_deleted`, or `hidden_by_config`.",
         "required": false,
         "schema": {
           "type": "string"
@@ -377615,6 +378290,24 @@
         "required": true,
         "schema": {
           "$ref": "#/components/schemas/alert-number"
+        }
+      },
+      "dependabot-multi-ecosystem-group-name": {
+        "name": "group_name",
+        "in": "path",
+        "description": "The name of the multi-ecosystem group, as set under `multi-ecosystem-groups` in `dependabot.yml`.",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "dependabot-update-job-id": {
+        "name": "update_job_id",
+        "in": "path",
+        "description": "The ID of the Dependabot version update job.\nYou can find this at the end of the URL for the job on GitHub, or in the `job_id` field of the job.",
+        "required": true,
+        "schema": {
+          "type": "integer"
         }
       },
       "manifest-path": {
